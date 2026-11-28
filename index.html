@@ -1,149 +1,434 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+
   <meta name="description" content="To-do list gamificada com prazos, XP e penalidades.">
   <meta name="theme-color" content="#4355B9">
+
   <title>Questlog</title>
+
   <link rel="stylesheet" href="./css/styleF.css">
 </head>
+
 <body>
 
-  <!-- ============ BARRA SUPERIOR: nível, XP e penalidades ============ -->
+  <!-- ============ BARRA SUPERIOR ============ -->
   <header class="topbar">
     <div class="topbar__inner">
+
       <h1 class="topbar__titulo">Questlog</h1>
 
       <div class="status" aria-label="Seu progresso">
+
         <div class="status__linha">
           <span class="chip chip--nivel" id="nivel">Nível 1</span>
           <span class="status__xp" id="xp-texto">0 XP</span>
           <div class="penalidades" id="penalidades" aria-label="Penalidades ativas"></div>
         </div>
-        <progress class="barra-xp" id="barra-xp" value="0" max="100" aria-label="Progresso do nível"></progress>
+
+        <progress class="barra-xp" id="barra-xp" value="0" max="100" aria-label="Progresso do nível">
+        </progress>
+
       </div>
     </div>
   </header>
+
 
   <main class="app">
 
     <!-- ============ FORMULÁRIO DE NOVA TAREFA ============ -->
     <section class="painel painel--form" aria-labelledby="titulo-form">
+
       <h2 class="painel__titulo" id="titulo-form">Nova tarefa</h2>
 
       <form id="form-tarefa" novalidate>
+
+        <!-- Título -->
         <div class="campo">
-          <input class="campo__input" type="text" id="titulo-tarefa" placeholder=" " maxlength="120" autocomplete="off" required>
-          <label class="campo__label" for="titulo-tarefa">O que precisa ser feito?</label>
+
+          <input class="campo__input" type="text" id="titulo-tarefa" placeholder=" " maxlength="120" autocomplete="off"
+            required>
+
+          <label class="campo__label" for="titulo-tarefa">
+            O que precisa ser feito?
+          </label>
+
         </div>
 
-        <div class="campo">
-          <input class="campo__input" type="datetime-local" id="prazo-tarefa" placeholder=" " required>
-          <label class="campo__label" for="prazo-tarefa">Prazo</label>
+
+        <!-- Prazo personalizado -->
+        <div class="campo campo-prazo">
+
+          <!-- Valor real utilizado pelo JavaScript -->
+          <input type="hidden" id="prazo-tarefa">
+
+          <span class="campo__label">
+            Prazo
+          </span>
+
+          <!-- Botão que abre o calendário -->
+          <button type="button" id="btn-abrir-calendario" class="campo__input campo-prazo__botao" aria-haspopup="dialog"
+            aria-controls="dialogo-calendario">
+
+            Selecionar data e horário
+
+          </button>
+
         </div>
 
+
+        <!-- Anexos -->
         <p class="rotulo-grupo" id="rotulo-anexos">Anexos</p>
+
         <div class="anexo-acoes" role="group" aria-labelledby="rotulo-anexos">
-          <button type="button" class="btn btn--tonal" id="btn-ditar">Ditar título</button>
-          <button type="button" class="btn btn--tonal" id="btn-gravar-video">Gravar vídeo</button>
-          <button type="button" class="btn btn--tonal" id="btn-gravar-audio">Gravar áudio</button>
-          <button type="button" class="btn btn--tonal" id="btn-arquivo">Enviar arquivo</button>
-          <button type="button" class="btn btn--tonal" id="btn-colar">Colar</button>
-          <button type="button" class="btn btn--tonal" id="btn-desenhar">Desenhar</button>
+
+          <button type="button" class="btn btn--tonal" id="btn-ditar">
+            Ditar título
+          </button>
+
+          <button type="button" class="btn btn--tonal" id="btn-gravar-video">
+            Gravar vídeo
+          </button>
+
+          <button type="button" class="btn btn--tonal" id="btn-gravar-audio">
+            Gravar áudio
+          </button>
+
+          <button type="button" class="btn btn--tonal" id="btn-arquivo">
+            Enviar arquivo
+          </button>
+
+          <button type="button" class="btn btn--tonal" id="btn-colar">
+            Colar
+          </button>
+
+          <button type="button" class="btn btn--tonal" id="btn-desenhar">
+            Desenhar
+          </button>
+
         </div>
+
         <input type="file" id="input-arquivo" multiple hidden>
 
-        <!-- Anexos já adicionados ao rascunho, antes de salvar a tarefa -->
-        <div class="anexos anexos--rascunho" id="anexos-rascunho" aria-live="polite"></div>
-
-        <div class="form__rodape">
-          <button type="reset" class="btn btn--texto" id="btn-limpar">Limpar</button>
-          <button type="submit" class="btn btn--preenchido" id="btn-adicionar">Adicionar tarefa</button>
+        <!-- Anexos temporários -->
+        <div class="anexos anexos--rascunho" id="anexos-rascunho" aria-live="polite">
         </div>
+
+
+        <!-- Ações do formulário -->
+        <div class="form__rodape">
+
+          <button type="reset" class="btn btn--texto" id="btn-limpar">
+            Limpar
+          </button>
+
+          <button type="submit" class="btn btn--preenchido" id="btn-adicionar">
+            Adicionar tarefa
+          </button>
+
+        </div>
+
       </form>
     </section>
 
-    <!-- ============ LISTAS ============ -->
+
+    <!-- ============ LISTAS DE TAREFAS ============ -->
     <div class="listas">
 
+      <!-- Pendentes -->
       <section class="painel" aria-labelledby="titulo-pendentes">
+
         <h2 class="painel__titulo">
           <span id="titulo-pendentes">Pendentes</span>
           <span class="contador" id="contador-pendentes">0</span>
         </h2>
+
         <ul class="lista" id="lista-pendentes"></ul>
-        <p class="vazio" id="vazio-pendentes">Nenhuma tarefa pendente. Adicione uma para começar.</p>
+
+        <p class="vazio" id="vazio-pendentes">
+          Nenhuma tarefa pendente. Adicione uma para começar.
+        </p>
+
       </section>
 
+
+      <!-- Atrasadas -->
       <section class="painel painel--atrasadas" aria-labelledby="titulo-atrasadas">
+
         <h2 class="painel__titulo">
           <span id="titulo-atrasadas">Atrasadas</span>
           <span class="contador contador--erro" id="contador-atrasadas">0</span>
         </h2>
+
         <ul class="lista" id="lista-atrasadas"></ul>
-        <p class="vazio" id="vazio-atrasadas">Nenhuma tarefa atrasada.</p>
+
+        <p class="vazio" id="vazio-atrasadas">
+          Nenhuma tarefa atrasada.
+        </p>
+
       </section>
 
+
+      <!-- Concluídas -->
       <section class="painel" aria-labelledby="titulo-concluidas">
+
         <h2 class="painel__titulo">
           <span id="titulo-concluidas">Concluídas</span>
           <span class="contador contador--ok" id="contador-concluidas">0</span>
         </h2>
+
         <ul class="lista" id="lista-concluidas"></ul>
-        <p class="vazio" id="vazio-concluidas">Nenhuma tarefa concluída ainda.</p>
+
+        <p class="vazio" id="vazio-concluidas">
+          Nenhuma tarefa concluída ainda.
+        </p>
+
       </section>
 
     </div>
+
+    <footer class="app__rodape">
+      <button type="button" id="btn-reset-geral" class="btn btn--perigo">
+        <span>↻</span>
+        Reiniciar Questlog
+      </button>
+    </footer>
+
   </main>
 
-  <!-- ============ MODELO DE CARTÃO DE TAREFA (o JS clona este template) ============ -->
-  <template id="tpl-tarefa">
-    <li class="tarefa">
-      <div class="tarefa__topo">
-        <input type="checkbox" class="check" data-campo="check">
-        <div class="tarefa__texto">
-          <h3 class="tarefa__titulo" data-campo="titulo"></h3>
-          <p class="tarefa__prazo" data-campo="prazo"></p>
-        </div>
-        <div class="tarefa__acoes">
-          <button type="button" class="btn btn--texto btn--pequeno" data-acao="ouvir">Ouvir</button>
-          <button type="button" class="btn btn--texto btn--pequeno" data-acao="copiar">Copiar</button>
-          <button type="button" class="btn btn--texto btn--pequeno btn--perigo" data-acao="excluir">Excluir</button>
-        </div>
+  <!-- ============ DIÁLOGO: RESET GERAL ============ -->
+  <dialog class="dialogo" id="dialogo-reset">
+    <div class="reset__conteudo">
+
+      <h2 class="dialogo__titulo">Reiniciar Questlog?</h2>
+
+      <p>
+        Essa ação apagará permanentemente todos os seus dados:
+      </p>
+
+      <ul>
+        <li>Todas as tarefas;</li>
+        <li>Todo o XP e níveis;</li>
+        <li>Todas as penalidades;</li>
+        <li>Todos os anexos, incluindo imagens, áudios, vídeos e desenhos.</li>
+      </ul>
+
+      <p><strong>Essa ação não poderá ser desfeita.</strong></p>
+
+      <div class="dialogo__acoes">
+        <button type="button" class="btn btn--texto" id="btn-cancelar-reset">
+          Cancelar
+        </button>
+
+        <button type="button" class="btn btn--perigo" id="btn-confirmar-reset">
+          Apagar tudo
+        </button>
       </div>
-      <!-- Anexos ficam abaixo do título, como uma área de visualização -->
+
+    </div>
+  </dialog>
+
+
+  <!-- ============ DIÁLOGO: CALENDÁRIO PERSONALIZADO ============ -->
+  <dialog class="dialogo-calendario" id="dialogo-calendario" aria-label="Selecionar prazo da tarefa">
+
+    <div class="calendario">
+
+      <!-- Cabeçalho e navegação entre meses -->
+      <header class="calendario__cabecalho">
+
+        <button type="button" id="mes-anterior" aria-label="Mês anterior">
+          &#8249;
+        </button>
+
+        <h2 id="mes-ano"></h2>
+
+        <button type="button" id="mes-proximo" aria-label="Próximo mês">
+          &#8250;
+        </button>
+
+      </header>
+
+
+      <!-- Dias da semana -->
+      <div class="calendario__dias-semana" aria-hidden="true">
+
+        <span>Dom</span>
+        <span>Seg</span>
+        <span>Ter</span>
+        <span>Qua</span>
+        <span>Qui</span>
+        <span>Sex</span>
+        <span>Sáb</span>
+
+      </div>
+
+
+      <!-- Dias gerados pelo JavaScript -->
+      <div class="calendario__dias" id="calendario-dias">
+      </div>
+
+
+      <div class="calendario__horario">
+
+        <label>Horário</label>
+
+        <div class="calendario__hora-controles">
+
+          <select id="hora-seletor" class="calendario__seletor-hora" aria-label="Hora">
+          </select>
+
+          <span class="calendario__separador">:</span>
+
+          <select id="minuto-seletor" class="calendario__seletor-hora" aria-label="Minutos">
+          </select>
+
+        </div>
+
+        <!-- Mantém o valor utilizado pelo restante do projeto -->
+        <input type="hidden" id="hora-prazo" value="12:00">
+
+      </div>
+
+
+      <!-- Ações do calendário -->
+      <footer class="calendario__acoes">
+
+        <button type="button" id="btn-limpar-prazo">
+          Limpar
+        </button>
+
+        <button type="button" id="btn-hoje-prazo">
+          Hoje
+        </button>
+
+        <button type="button" id="btn-confirmar-prazo">
+          Confirmar
+        </button>
+
+      </footer>
+
+    </div>
+
+  </dialog>
+
+
+  <!-- ============ DIÁLOGO: GRAVAÇÃO DE ÁUDIO/VÍDEO ============ -->
+  <dialog class="dialogo" id="dialogo-gravacao" aria-labelledby="titulo-gravacao">
+
+    <h2 class="dialogo__titulo" id="titulo-gravacao">Gravando</h2>
+
+    <video class="dialogo__video" id="preview-video" autoplay muted playsinline>
+    </video>
+
+    <p class="cronometro" id="cronometro" aria-live="off">00:00</p>
+
+    <p class="dialogo__dica">
+      Gravações com menos de 3 segundos são descartadas.
+    </p>
+
+    <div class="dialogo__acoes">
+
+      <button type="button" class="btn btn--texto" id="btn-cancelar-gravacao">
+        Cancelar
+      </button>
+
+      <button type="button" class="btn btn--preenchido" id="btn-parar-gravacao">
+        Parar e salvar
+      </button>
+
+    </div>
+
+  </dialog>
+
+
+  <!-- ============ DIÁLOGO: DESENHO ============ -->
+  <dialog class="dialogo" id="dialogo-desenho" aria-labelledby="titulo-desenho">
+
+    <h2 class="dialogo__titulo" id="titulo-desenho">
+      Anotação à mão
+    </h2>
+
+    <canvas class="canvas" id="canvas-desenho" width="600" height="360">
+    </canvas>
+
+    <p class="dialogo__dica" id="info-ponteiro">
+      Desenhe com mouse, caneta ou toque.
+    </p>
+
+    <div class="dialogo__acoes">
+
+      <button type="button" class="btn btn--texto" id="btn-limpar-desenho">
+        Limpar
+      </button>
+
+      <button type="button" class="btn btn--texto" id="btn-cancelar-desenho">
+        Cancelar
+      </button>
+
+      <button type="button" class="btn btn--preenchido" id="btn-salvar-desenho">
+        Salvar desenho
+      </button>
+
+    </div>
+
+  </dialog>
+
+
+  <!-- ============ TEMPLATE DE CARTÃO DE TAREFA ============ -->
+  <template id="tpl-tarefa">
+
+    <li class="tarefa">
+
+      <div class="tarefa__topo">
+
+        <input type="checkbox" class="check" data-campo="check">
+
+        <div class="tarefa__texto">
+
+          <h3 class="tarefa__titulo" data-campo="titulo"></h3>
+
+          <p class="tarefa__prazo" data-campo="prazo"></p>
+
+        </div>
+
+        <div class="tarefa__acoes">
+
+          <button type="button" class="btn btn--texto btn--pequeno" data-acao="ouvir">
+            Ouvir
+          </button>
+
+          <button type="button" class="btn btn--texto btn--pequeno" data-acao="copiar">
+            Copiar
+          </button>
+
+          <button type="button" class="btn btn--texto btn--pequeno btn--perigo" data-acao="excluir">
+            Excluir
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- Anexos da tarefa -->
       <div class="anexos" data-campo="anexos"></div>
+
     </li>
+
   </template>
 
-  <!-- ============ DIÁLOGO: gravação de vídeo/áudio ============ -->
-  <dialog class="dialogo" id="dialogo-gravacao" aria-labelledby="titulo-gravacao">
-    <h2 class="dialogo__titulo" id="titulo-gravacao">Gravando</h2>
-    <video class="dialogo__video" id="preview-video" autoplay muted playsinline></video>
-    <p class="cronometro" id="cronometro" aria-live="off">00:00</p>
-    <p class="dialogo__dica">Gravações com menos de 3 segundos são descartadas.</p>
-    <div class="dialogo__acoes">
-      <button type="button" class="btn btn--texto" id="btn-cancelar-gravacao">Cancelar</button>
-      <button type="button" class="btn btn--preenchido" id="btn-parar-gravacao">Parar e salvar</button>
-    </div>
-  </dialog>
 
-  <!-- ============ DIÁLOGO: desenho com Pointer Events ============ -->
-  <dialog class="dialogo" id="dialogo-desenho" aria-labelledby="titulo-desenho">
-    <h2 class="dialogo__titulo" id="titulo-desenho">Anotação à mão</h2>
-    <canvas class="canvas" id="canvas-desenho" width="600" height="360"></canvas>
-    <p class="dialogo__dica" id="info-ponteiro">Desenhe com mouse, caneta ou toque.</p>
-    <div class="dialogo__acoes">
-      <button type="button" class="btn btn--texto" id="btn-limpar-desenho">Limpar</button>
-      <button type="button" class="btn btn--texto" id="btn-cancelar-desenho">Cancelar</button>
-      <button type="button" class="btn btn--preenchido" id="btn-salvar-desenho">Salvar desenho</button>
-    </div>
-  </dialog>
+  <!-- ============ MENSAGENS ============ -->
+  <div class="snackbar" id="snackbar" role="status" aria-live="polite">
+  </div>
 
-  <!-- ============ MENSAGENS (erros, avisos, XP ganho) ============ -->
-  <div class="snackbar" id="snackbar" role="status" aria-live="polite"></div>
 
+  <!-- ============ JAVASCRIPT ============ -->
   <script src="./js/app.js" type="module"></script>
+
 </body>
+
 </html>

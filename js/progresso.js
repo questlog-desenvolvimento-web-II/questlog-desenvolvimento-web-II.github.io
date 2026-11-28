@@ -14,7 +14,7 @@ export function atualizarXp(xp, el){
     let nivelAtual = Math.floor(xp / 1000) + 1;
     let xpAtual = xp % 1000;
     let porcentagem = (xpAtual / 1000) * 100;
-    el.nivel.textContent = nivelAtual;
+    el.nivel.textContent = `Nível ${nivelAtual}`;
     el.xpTexto.textContent = `${xpAtual}/1000 XP`;
     el.barraXp.value = porcentagem;
 }
