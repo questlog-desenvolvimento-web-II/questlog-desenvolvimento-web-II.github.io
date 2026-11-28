@@ -1,3 +1,7 @@
+import { salvarDados, carregarDados } from "./armazenamento.js";
+import { calcularXP, atualizarPenalidades, atualizarXp } from "./progresso.js";
+import { adicionarTarefa, renderizarTarefas } from "./tarefas.js";
+
 
 const el = {
   // topo
@@ -49,72 +53,94 @@ const el = {
   snackbar: document.getElementById('snackbar'),
 
   // adicionar
-  btnAdicionar: document.getElementById('btn-adicionar')
+  btnAdicionar: document.getElementById('btn-adicionar'),
+
+  vazioPendentes: document.getElementById('vazio-pendentes'),
+  vazioAtrasadas: document.getElementById('vazio-atrasadas'),
+  vazioConcluidas: document.getElementById('vazio-concluidas')
 };
-
-// ---------- Contrato com o CSS ----------
-// Cartão de tarefa (clone de #tpl-tarefa):
-//   <li class="tarefa" data-status="pendente|atrasada|concluida">
-//   campos internos: [data-campo="check|titulo|prazo|anexos"]
-//   botões internos: [data-acao="ouvir|copiar|excluir"]
-//
-// Anexo (você cria via JS dentro de [data-campo="anexos"]):
-//   <div class="anexo anexo--video|audio|imagem|arquivo|texto"> ... </div>
-//   botão de remover (só no rascunho): <button class="anexo__remover">×</button>
-//
-// Snackbar: el.snackbar.className = 'snackbar visivel' (+ 'erro' ou 'xp')
-// Chip de penalidade: <span class="chip chip--penalidade">-40%</span>
-// Diálogos: el.dlgGravacao.showModal() / .close()
-
-// ---------- Roteiro ----------
-// 1. Estado + persistência (IndexedDB para tarefas/anexos, localStorage para XP)
-// 2. Adicionar tarefa e renderizar nas três listas
-// 3. Checkbox: concluirTarefa(id) (recusar se já passou do prazo)
-// 4. Prazos: status derivado + setInterval + penalidade única por tarefa
-// 5. XP: calcularXP() e reset das penalidades ao concluir
-// 6. File API (arquivo corrompido)
-// 7. Clipboard API
-// 8. MediaDevices + MediaRecorder (mínimo de 3s)
-// 9. Speech (ditado e leitura)
-// 10. Pointer Events (canvas)
-
 
 let tarefas = [];
 let proximoId = 1;
 let xp = 0;
-const agora = new Date();
+let penalidadesAtuais = 0;
 
-function adicionarTarefa(){
-  if(el.titulo.value.trim().length > 0){
-    let nome = el.titulo.value;
-    let dataMax = el.prazo.value;
-
-    let objeto =
-      {
-        id: proximoId,
-        titulo: nome,
-        prazo: dataMax,
-        concluida: false,
-        anexos: [],
-        penalizada: false
-      }
-
-    tarefas.push(objeto)
-    proximoId++;
-    el.titulo.value = "";
-    el.prazo.value = "";
+function verificarPrazos(){
+  let houveAlteracao = false;
+  for (let tarefa of tarefas){
+    let atrasada = tarefa.prazo && new Date(tarefa.prazo) < new Date();
+    if(atrasada && !tarefa.concluida && !tarefa.penalizada){
+      tarefa.penalizada = true;
+      penalidadesAtuais++;
+      houveAlteracao = true;
+    }
   }
-  else  
-      return;
+  if(houveAlteracao){
+    atualizarPenalidades(penalidadesAtuais, el);
+    renderizarTarefas(tarefas, el, acoes);
+    salvarDados({tarefas, proximoId, xp, penalidadesAtuais});
+  }
 }
+
+function alterarConclusao(tarefa, concluida){
+if (concluida) {
+  let atrasada = tarefa.prazo && new Date(tarefa.prazo) < new Date();
+
+  if (atrasada && !tarefa.penalizada) {
+    tarefa.penalizada = true;
+    penalidadesAtuais++;
+    atualizarPenalidades(penalidadesAtuais, el);
+  }
+
+  if (!tarefa.xpRecebido && !atrasada) {
+    xp += calcularXP(penalidadesAtuais);
+    tarefa.xpRecebido = true;
+    penalidadesAtuais = 0;
+
+    atualizarXp(xp, el);
+    atualizarPenalidades(penalidadesAtuais, el);
+  }
+}
+  tarefa.concluida = concluida;
+  renderizarTarefas(tarefas, el, acoes);
+  salvarDados({tarefas, proximoId, xp, penalidadesAtuais});
+}
+
+function excluirTarefa(id) {
+  tarefas = tarefas.filter(function(item) {
+    return item.id !== id;
+  });
+  renderizarTarefas(tarefas, el, acoes);
+  salvarDados({tarefas, proximoId, xp, penalidadesAtuais});
+}
+
+const acoes = {
+  alterarConclusao: alterarConclusao,
+  excluir: excluirTarefa
+};
+
+let dadosSalvos = carregarDados();
+  if(dadosSalvos){
+    tarefas = dadosSalvos.tarefas;
+    proximoId = dadosSalvos.proximoId;
+    xp = dadosSalvos.xp;
+    penalidadesAtuais = dadosSalvos.penalidadesAtuais;
+  }
 
 el.form.addEventListener("submit", function(e){
   e.preventDefault();
-  adicionarTarefa();
+  proximoId = adicionarTarefa(el.titulo.value, el.prazo.value, tarefas, proximoId)
+  el.titulo.value = "";
+  el.prazo.value = "";
+  verificarPrazos();
+  renderizarTarefas(tarefas, el, acoes);
+  salvarDados({tarefas, proximoId, xp, penalidadesAtuais});
 
   console.log(tarefas)
 })
 
-
-
-
+atualizarXp(xp, el);
+atualizarPenalidades(penalidadesAtuais, el);
+verificarPrazos();
+renderizarTarefas(tarefas, el, acoes);
+setInterval(verificarPrazos, 60000);
